@@ -8,7 +8,7 @@ const MSG: Record<string, string> = {
   paid: "Paiement reçu, merci", refused: "Commande refusée",
 };
 
-export default function Order({ rid, cats }: { rid: string; cats: any[] }) {
+export default function Order({ rid, cats, cur = "DH" }: { rid: string; cats: any[]; cur?: string }) {
   const [cart, setCart] = useState<Record<string, number>>({});
   const [token, setToken] = useState("");
   const [order, setOrder] = useState<any>(null);
@@ -49,7 +49,7 @@ export default function Order({ rid, cats }: { rid: string; cats: any[] }) {
             <div key={i.id} className={"item" + (i.available ? "" : " off")}>
               <div className="em" style={i.image_url ? { backgroundImage: `url(${i.image_url})`, backgroundSize: "cover" } : undefined}>{i.image_url ? "" : "🍽️"}</div>
               <div className="n"><b>{i.name}</b><small>{i.description}</small></div>
-              <div className="price">{Number(i.price)} DH</div>
+              <div className="price">{Number(i.price)} {cur}</div>
               {i.available && <button className="btn sm" onClick={() => setCart({ ...cart, [i.id]: (cart[i.id] ?? 0) + 1 })}>Ajouter{cart[i.id] ? ` (${cart[i.id]})` : ""}</button>}
             </div>
           ))}

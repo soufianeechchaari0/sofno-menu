@@ -2,10 +2,12 @@ import { notFound } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { templateById } from "@/lib/templates";
 import Order from "./Order";
+import { LANGS, isLang, isRtl, currencyShort } from "@/lib/languages";
 import "./menu.css";
 
-export default async function PublicMenu({ params }: { params: Promise<{ slug: string }> }) {
+export default async function PublicMenu({ params, searchParams }: { params: Promise<{ slug: string }>; searchParams: Promise<{ lang?: string }> }) {
   const { slug } = await params;
+  const { lang: wanted } = await searchParams;
   const { data: r } = await (await createClient())
     .from("restaurants")
     .select("*, categories(*, items(*))")
@@ -19,12 +21,28 @@ export default async function PublicMenu({ params }: { params: Promise<{ slug: s
   } as React.CSSProperties;
   const fonts = [t.headingFont, t.bodyFont].map((f) => "family=" + f.replaceAll(" ", "+")).join("&");
   const byPos = (a: { position: number }, b: { position: number }) => a.position - b.position;
+  // Langues : celle du menu + les traductions disponibles
+  const base: string = isLang(r.menu_language) ? r.menu_language : "da";
+  const available: string[] = [base, ...((r.languages ?? []) as string[]).filter((l) => isLang(l) && l !== base)];
+  const lang = wanted && available.includes(wanted) ? wanted : base;
+  const tr = (x: any) => (lang !== base && x.translations?.[lang]?.name ? { ...x, name: x.translations[lang].name, description: x.translations[lang].description ?? x.description } : x);
+  const cats = r.categories.sort(byPos).map((c: any) => ({ ...tr(c), items: c.items.sort(byPos).map(tr) }));
   return (
-    <main className={`mn lay-${t.layout} hero-${t.hero}`} style={vars}>
+    <main className={`mn lay-${t.layout} hero-${t.hero}`} style={vars} dir={isRtl(lang) ? "rtl" : "ltr"} lang={lang === "da" ? "ar" : lang}>
       <link rel="stylesheet" href={`https://fonts.googleapis.com/css2?${fonts}&display=swap`} />
       <header className="h">
         {r.logo_url && <img className="logo" src={r.logo_url} alt="" />}
         <div className="nm">{r.name}</div>
+        {available.length > 1 && (
+          <nav aria-label="Langue" style={{ display: "flex", gap: 6, marginInlineStart: "auto" }}>
+            {available.map((l) => (
+              <a key={l} href={`?lang=${l}`} aria-current={l === lang ? "true" : undefined}
+                style={{ padding: "4px 10px", borderRadius: 99, border: "1px solid currentColor", fontSize: 13, opacity: l === lang ? 1 : 0.6, textDecoration: "none", color: "inherit" }}>
+                {LANGS.find((x) => x.code === l)?.label ?? l}
+              </a>
+            ))}
+          </nav>
+        )}
       </header>
       <div className="wrap">
         <section className="hero">
@@ -32,8 +50,8 @@ export default async function PublicMenu({ params }: { params: Promise<{ slug: s
             {["🍔","☕","🍕","🥤","🍟","🍩","🥗","🌮"].map((e, k) => <i key={k} className={"f" + k} style={{ animationDuration: `${7 + (k % 4) * 2}s` }}>{e}</i>)}
           </div><h1>{r.name}</h1></section>
         <section id="s-menu">
-          <nav className="chips">{r.categories.map((c: any) => <a key={c.id} href={"#c" + c.id}><button>{c.name}</button></a>)}</nav>
-          <Order rid={r.id} cats={r.categories.sort(byPos).map((c: any) => ({ ...c, items: c.items.sort(byPos) }))} />
+          <nav className="chips">{cats.map((c: any) => <a key={c.id} href={"#c" + c.id}><button>{c.name}</button></a>)}</nav>
+          <Order rid={r.id} cats={cats} cur={currencyShort(r.currency)} />
         </section>
       </div>
     </main>

@@ -8,3 +8,7 @@
   :root { --bg: #0f1a16; --card: #17241f; --ink: #e8f2ed; --mut: #9bb2a8; --pri: #3fcf9b; --pi: #05261a; --line: #2a3d35; }
 }
 body { background: var(--bg); color: var(--ink); }
+
+/* Même style de texte que la page d'accueil */
+.sofno-theme { font-family: "DM Sans", system-ui, -apple-system, "Segoe UI", sans-serif; }
+.fd { font-family: "Bagel Fat One", "Arial Rounded MT Bold", "Arial Black", sans-serif; font-weight: 400; letter-spacing: 0; }

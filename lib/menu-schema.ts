@@ -34,5 +34,10 @@ export const PublishInput = z.object({
   primary_color: hex,
   template_id: z.string().regex(/^t([1-9]|1[0-2])$/).default("t6"),
   categories: z.array(ExtractedCategory).min(1).max(30),
+  menu_language: z.enum(["da", "fr", "ar", "en"]).default("da"),
+  languages: z.array(z.enum(["da", "fr", "ar", "en"])).max(4).default([]),
+  currency: z.enum(["MAD", "EUR", "USD"]).default("MAD"),
+  address: z.string().trim().max(300).default(""),
+  place_id: z.string().trim().max(200).default(""),
 });
 export type PublishInput = z.infer<typeof PublishInput>;

@@ -8,10 +8,5 @@ export default async function OnboardingPage() {
   if (!user) redirect("/signup");
   const { data: sub } = await supabase.from("subscriptions").select("phone").maybeSingle();
   if (!sub?.phone) redirect("/signup?step=phone");
-  return (
-    <main className="mx-auto max-w-xl p-4">
-      <h1 className="mb-4 text-2xl font-bold">Créer mon menu</h1>
-      <OnboardingFlow userId={user.id} />
-    </main>
-  );
+  return <OnboardingFlow userId={user.id} />;
 }

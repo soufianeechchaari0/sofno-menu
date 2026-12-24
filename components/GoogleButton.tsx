@@ -4,17 +4,24 @@ import { createClient } from "@/lib/supabase/client";
 
 export default function GoogleButton({ label }: { label: string }) {
   const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState("");
 
   async function go() {
     setBusy(true);
+    setErr("");
+    try {
+      const j = await fetch("/api/auth-providers").then((r) => r.json());
+      if (!j.google) { setBusy(false); return setErr("Google n'est pas encore activé. Utilisez votre email ci-dessous."); }
+    } catch { /* on tente quand même */ }
     const { error } = await createClient().auth.signInWithOAuth({
       provider: "google",
       options: { redirectTo: `${location.origin}/auth/callback?next=/onboarding` },
     });
-    if (error) setBusy(false); // sinon le navigateur part vers Google
+    if (error) { setBusy(false); setErr("Connexion Google impossible, réessayez."); } // sinon le navigateur part vers Google
   }
 
   return (
+    <div>
     <button
       type="button"
       onClick={go}
@@ -29,5 +36,7 @@ export default function GoogleButton({ label }: { label: string }) {
       </svg>
       {label}
     </button>
+    {err && <p role="alert" className="mt-2 text-center text-sm text-red-600">{err}</p>}
+    </div>
   );
 }

@@ -4,6 +4,7 @@ import { ding } from "@/lib/sound";
 import QRCode from "qrcode";
 import { createClient } from "@/lib/supabase/client";
 import ChatEditor from "@/components/ChatEditor";
+import { Frame } from "@/components/AuthShell";
 
 const LBL: Record<string, string> = { new: "Nouvelle", preparing: "En préparation", ready: "Prête", paid: "Payée", refused: "Refusée" };
 const NEXT: Record<string, [string, string][]> = {
@@ -24,9 +25,9 @@ export default function Admin() {
     (async () => {
       const sb = createClient();
       const { data: { user } } = await sb.auth.getUser();
-      if (!user) return setMsg("Connectez-vous pour voir vos commandes.");
+      if (!user) { location.replace("/login"); return; }
       const { data } = await sb.from("restaurants").select("id, name, slug, owner_id, logo_url").eq("owner_id", user.id).limit(1).maybeSingle();
-      if (!data) return setMsg("Créez d’abord votre menu.");
+      if (!data) { location.replace("/onboarding"); return; }
       setR(data); setMsg("");
     })();
   }, []);
@@ -67,6 +68,7 @@ export default function Admin() {
   }
 
   return (
+    <Frame>
     <main className="mx-auto max-w-xl space-y-3 p-4">
       <h1 className="text-2xl font-bold">{r?.name ?? "Admin"}</h1>
       {msg && <p role="status">{msg}</p>}
@@ -97,5 +99,6 @@ export default function Admin() {
         {audit.map((a, i) => <div key={i}>{hm(a.at)} · {a.action} · {JSON.stringify(a.detail)}</div>)}
       </details>}
     </main>
+    </Frame>
   );
 }

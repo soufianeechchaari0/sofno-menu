@@ -2,7 +2,9 @@
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
-import GoogleButton from "@/components/GoogleButton";
+import GoogleBlock from "@/components/GoogleBlock";
+import AuthShell, { box, btn } from "@/components/AuthShell";
+import Field from "@/components/Field";
 
 export default function Signup() {
   const router = useRouter();
@@ -18,7 +20,6 @@ export default function Signup() {
     const em = new URLSearchParams(location.search).get("email");
     if (em) setEmail(em);
   }, []);
-  const googleOn = process.env.NEXT_PUBLIC_GOOGLE_ENABLED === "1";
   const smsOn = process.env.NEXT_PUBLIC_SMS_VERIFY === "1";
   const next = () => (smsOn ? setStep("sms") : router.push("/onboarding"));
   const [smsSent, setSmsSent] = useState(false);
@@ -57,12 +58,10 @@ export default function Signup() {
     if (error) return setMsg("Numéro invalide ou déjà utilisé.");
     next();
   }
-  const box = "w-full rounded-lg border border-[var(--line)] bg-[var(--card)] px-3 py-2";
-  const btn = "w-full rounded-lg bg-[var(--pri)] px-4 py-2 font-semibold text-[var(--pi)]";
   const tel = <input type="tel" required placeholder="Téléphone (ex. 0612345678)" value={phone} onChange={(e) => setPhone(e.target.value)} className={box} />;
 
   if (step === "sms") return (
-    <main className="mx-auto max-w-sm p-4">
+    <AuthShell step={1}>
       <form onSubmit={smsSent ? verifySms : sendSms} className="space-y-3">
         <h1 className="text-2xl font-bold">Vérifiez votre numéro</h1>
         {!smsSent ? (<>
@@ -76,11 +75,11 @@ export default function Signup() {
         {smsSent && <button type="button" onClick={() => sendSms()} className="w-full text-sm underline">Renvoyer le SMS</button>}
         {msg && <p role="alert" className="text-sm">{msg}</p>}
       </form>
-    </main>
+    </AuthShell>
   );
 
   if (step !== "form") return (
-    <main className="mx-auto max-w-sm p-4">
+    <AuthShell step={1}>
       <form onSubmit={step === "code" ? verify : savePhone} className="space-y-3">
         <h1 className="text-2xl font-bold">{step === "code" ? "Entrez votre code" : "Votre numéro"}</h1>
         {step === "code" ? (<>
@@ -91,7 +90,7 @@ export default function Signup() {
         {step === "code" && <button type="button" onClick={resend} className="w-full text-sm underline">Renvoyer le code</button>}
         {msg && <p role="alert" className="text-sm">{msg}</p>}
       </form>
-    </main>
+    </AuthShell>
   );
 
   async function submit(e: React.FormEvent) {
@@ -104,23 +103,16 @@ export default function Signup() {
   }
 
   return (
-    <main className="mx-auto max-w-sm p-4">
-      <h1 className="mb-4 text-2xl font-bold">Essai gratuit de 14 jours</h1>
-      {googleOn && (<>
-        <GoogleButton label="Continuer avec Google" />
-        <p className="my-4 text-center text-sm text-[var(--mut)]">ou</p>
-      </>)}
-      <form onSubmit={submit} className="space-y-3">
-        <input type="email" required placeholder="Email" value={email} onChange={(e) => setEmail(e.target.value)}
-          className="w-full rounded-lg border border-[var(--line)] bg-[var(--card)] px-3 py-2" />
-        {tel}
-        <input type="password" required placeholder="Mot de passe (8 caractères minimum)" value={password}
-          onChange={(e) => setPassword(e.target.value)}
-          className="w-full rounded-lg border border-[var(--line)] bg-[var(--card)] px-3 py-2" />
-        <button className="w-full rounded-lg bg-[var(--pri)] px-4 py-2 font-semibold text-[var(--pi)]">Créer mon compte</button>
+    <AuthShell step={1} title="Créez votre compte" subtitle="Votre menu travaille pour vous" badges>
+      <GoogleBlock />
+      <form onSubmit={submit} className="space-y-4">
+        <Field label="Email" icon="mail" type="email" value={email} onChange={setEmail} placeholder="vous@restaurant.com" autoComplete="email" />
+        <Field label="Téléphone" icon="phone" type="tel" value={phone} onChange={setPhone} placeholder="0612345678" autoComplete="tel" />
+        <Field label="Mot de passe" icon="lock" type="password" value={password} onChange={setPassword} hint="8 caractères minimum" autoComplete="new-password" />
+        <button className={btn}>Continuer →</button>
         {msg && <p role="alert" className="text-sm text-red-600">{msg}</p>}
       </form>
-      <p className="mt-4 text-center text-sm text-[var(--mut)]">Déjà un compte ? <a href="/login" className="underline">Se connecter</a></p>
-    </main>
+      <p className="mt-5 text-center text-sm text-[var(--mut)]">Déjà un compte ? <a href="/login" className="font-bold text-[var(--pri)] underline">Se connecter</a></p>
+    </AuthShell>
   );
 }
