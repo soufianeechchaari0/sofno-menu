@@ -1,0 +1,10 @@
+@import "tailwindcss";
+
+:root {
+  --bg: #f5f8f6; --card: #ffffff; --ink: #12241d; --mut: #587068;
+  --pri: #0f7a55; --pi: #ffffff; --acc: #ff8a1f; --deep: #0c3b2c; --line: #d6e2dc;
+}
+@media (prefers-color-scheme: dark) {
+  :root { --bg: #0f1a16; --card: #17241f; --ink: #e8f2ed; --mut: #9bb2a8; --pri: #3fcf9b; --pi: #05261a; --line: #2a3d35; }
+}
+body { background: var(--bg); color: var(--ink); }
