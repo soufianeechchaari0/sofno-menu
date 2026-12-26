@@ -4,6 +4,7 @@ const audio = () => { ctx ??= new AudioContext(); ctx.resume(); return ctx; };
 if (typeof window !== "undefined") window.addEventListener("pointerdown", audio);
 
 export function ding() {
+  try { if (localStorage.getItem("sofno-mute") === "1") return; } catch {}
   const c = audio();
   [880, 1175, 1568].forEach((f, k) => {
     const o = c.createOscillator(), g = c.createGain(), t = c.currentTime + k * 0.13;
