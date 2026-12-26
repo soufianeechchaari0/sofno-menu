@@ -678,6 +678,10 @@ body{font-family:var(--bf,"Trebuchet MS",Verdana,sans-serif)}
 .mn.lay-ivoire .item .n small{display:block;font-style:italic}
 .mn.lay-ivoire .item .price{font-weight:700}
 .mn.lay-ivoire .item .btn{grid-column:1/-1;justify-self:start;background:none;color:var(--ink);text-decoration:underline;padding:0}
+.lp .lh{top:0;padding-top:calc(10px + env(safe-area-inset-top,0px));margin-inline:calc(50% - 50vw);padding-inline:max(16px,3vw)}
+.lnav,.lh .vr,.lsel,.lin{display:none}
+@media(min-width:1000px){.lnav{display:flex;gap:clamp(12px,2.5vw,36px)}.lnav button{border:0;background:none;color:var(--btn);font:600 16px var(--body);cursor:pointer;white-space:nowrap}.lnav button:hover{color:var(--acc)}
+.lh .vr{display:block;width:1px;height:26px;background:var(--line)}.lsel{display:block;border:0;background:none;color:var(--btn);font:600 14px var(--body);cursor:pointer}.lin{display:block;color:var(--btn);font:600 15px var(--body);text-decoration:none;white-space:nowrap}.lp .lh .bg{display:none}}
 </style>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anton&family=Archivo+Black&family=Cinzel:wght@400;600&family=Cormorant+Garamond:ital,wght@0,500;0,700;1,500&family=Fredoka:wght@400;600&family=Poppins:wght@400;600;700&display=swap"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Caveat:wght@600&family=Oswald:wght@500;700&family=Playfair+Display:ital,wght@0,700;1,700&display=swap"></head>
 <body>
@@ -1018,6 +1022,7 @@ var LN=[["fr","FR"],["da","الدارجة"],["ar","العربية"],["en","EN"]]
 var LINKS=[["features","feat"],["how","how"],["demo","demo"],["price","price"],["faq","faq"],["contact","contact"]];
 function setLang(k){lang=k;document.documentElement.lang=k=="da"?"ar":k;render()}
 function jump(id){nav=false;render();setTimeout(function(){go(id)},30)}
+var NAV={fr:["Fonctionnalités","Solutions","Comment ça marche","Tarifs"],da:["المميزات","الحلول","كيفاش كيخدم","الأثمنة"],ar:["المميزات","الحلول","كيف يعمل","الأسعار"],en:["Features","Solutions","How it works","Pricing"]};
 function drawer(t){
  return '<div class="ov" onclick="if(event.target==this){nav=false;render()}"><div class="dr"><div class="row"><span class="wm" style="color:#fff">'+logo(38)+'<span class="st"><b>sofno</b><b>menu</b></span></span><button class="x" onclick="nav=false;render()" aria-label="'+t.close+'">✕</button></div>'
  +LINKS.map(function(l){return '<button class="dl" onclick="jump(\''+l[0]+'\')">'+t[l[1]]+'</button>'}).join("")
@@ -1077,7 +1082,7 @@ function land(){
  var feats=[1,2,3,4,5,6].map(function(i){return [t["f"+i+"t"],t["f"+i+"d"]]});
  var steps=[1,2,3,4,5].map(function(i){return [i,t["s"+i+"t"],t["s"+i+"d"]]});
  var faq=[1,2,3,4].map(function(i){return '<details><summary>'+t["q"+i+"q"]+'</summary><p>'+t["q"+i+"a"]+'</p></details>'}).join("");
- var h='<div class="lp" dir="'+(rtl?"rtl":"ltr")+'"><header class="lh"><button class="wm" onclick="go(\'top\')">'+logo(38)+'<span class="st"><b>sofno</b><b>menu</b></span></button><div class="lhr"><button class="cta sm" onclick="location.href=\'/signup\'">'+t.free+'</button><button class="bg" onclick="nav=true;render()" aria-label="Menu"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button></div></header><div class="mk">';
+ var h='<div class="lp" dir="'+(rtl?"rtl":"ltr")+'"><header class="lh"><button class="wm" onclick="go(\'top\')">'+logo(38)+'<span class="st"><b>sofno</b><b>menu</b></span></button><nav class="lnav">'+[["features",0],["demo",1],["how",2],["price",3]].map(function(l){return '<button onclick="go(\''+l[0]+'\')">'+NAV[lang][l[1]]+'</button>'}).join("")+'</nav><div class="lhr"><i class="vr"></i><select class="lsel" aria-label="Langue" onchange="setLang(this.value)">'+LN.map(function(x){return '<option value="'+x[0]+'"'+(x[0]==lang?' selected':'')+'>'+x[1]+'</option>'}).join("")+'</select><a class="lin" href="/login">'+({da:"تسجيل الدخول",ar:"تسجيل الدخول",fr:"Se connecter",en:"Log in"})[lang]+'</a><button class="cta sm" onclick="location.href=\'/signup\'">'+t.free+'</button><button class="bg" onclick="nav=true;render()" aria-label="Menu"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button></div></header><div class="mk">';
  h+='<section id="top" class="h2"><span class="badge"><i></i>'+t.badge+'</span><h1>'+t.title+' <span class="sticker"><span class="qs" data-u="'+esc(base)+'"></span></span></h1><p class="lead">'+t.sub+'</p>'
   +'<button class="cta big" onclick="location.href=\'/signup\'"><span>'+t.cta+'</span><b class="chip">'+t.chip+'</b><span>'+arw+'</span></button>'
   +'<a class="ghost" href="#" onclick="view=\'site\';render();window.scrollTo(0,0);return false">'+t.cta2+'</a>'
@@ -1266,7 +1271,7 @@ function render(){
   theme();
   if(!cur&&(view=="site"||view=="admin"))view=trialEnd?"wiz":"land";
   $("#v-site").style.display=$("#v-admin").style.display=cur?"":"none";
-  $("#v-land").textContent=L[lang].nbCreate;$("#v-site").textContent=L[lang].nbMenu;$("#v-admin").textContent=L[lang].nbAdmin;
+  document.querySelector(".demo").style.display=view=="land"?"none":"";$("#v-land").textContent=L[lang].nbCreate;$("#v-site").textContent=L[lang].nbMenu;$("#v-admin").textContent=L[lang].nbAdmin;
   $("#v-site").className=view=="site"?"on":"";$("#v-admin").className=view=="admin"?"on":"";
   $("#v-land").className=(view=="land"||view=="wiz")?"on":"";
   $("#app").innerHTML=view=="site"?site():view=="admin"?admin():view=="land"?land():wiz();
