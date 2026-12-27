@@ -44,7 +44,7 @@ export default function AdminShell({ initialR, sub, email, children }: { initial
   const trialDays = sub?.status === "trialing" ? Math.max(0, Math.ceil((new Date(sub.trial_ends_at).getTime() - Date.now()) / 86400000)) : null;
   const refresh = () => setVersion((v) => v + 1);
   const [chat, setChat] = useState(false);
-  const wide = path === "/admin/design"; // cette page a son propre aperçu
+  const wide = path === "/admin/design" || path === "/admin/customize"; // cette page a son propre aperçu
 
   // Alerte sonore pour les nouvelles commandes, sur toutes les pages
   useEffect(() => {

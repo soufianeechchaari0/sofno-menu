@@ -4,6 +4,7 @@ import { templateById } from "@/lib/templates";
 import Order from "./Order";
 import { LANGS, isLang, isRtl, currencyShort } from "@/lib/languages";
 import "./menu.css";
+import { decor, FONTS, type Theme } from "@/lib/theme";
 
 export default async function PublicMenu({ params, searchParams }: { params: Promise<{ slug: string }>; searchParams: Promise<{ lang?: string }> }) {
   const { slug } = await params;
@@ -15,7 +16,10 @@ export default async function PublicMenu({ params, searchParams }: { params: Pro
   if (!r) notFound();
   const base_t = templateById(r.template_id);
   const custom = Object.fromEntries(Object.entries((r.theme ?? {}) as Record<string, string>).filter(([k, v]) => k in base_t.colors && /^#[0-9a-f]{6}$/i.test(v)));
-  const t = { ...base_t, colors: { ...base_t.colors, ...custom } };
+  const theme = (r.theme ?? {}) as Theme;
+  const font = (FONTS as readonly string[]).includes(theme.font) ? theme.font : base_t.bodyFont;
+  const t = { ...base_t, bodyFont: font, colors: { ...base_t.colors, ...custom } };
+  const look = decor(theme);
   const vars = {
     ...Object.fromEntries(Object.entries(t.colors).map(([k, v]) => [`--${k}`, v])),
     "--hf": `'${t.headingFont}'`, "--rad": `${t.radius}px`,
@@ -33,7 +37,7 @@ export default async function PublicMenu({ params, searchParams }: { params: Pro
     <main className={`mn lay-${t.layout} hero-${t.hero}`} style={vars} dir={isRtl(lang) ? "rtl" : "ltr"} lang={lang === "da" ? "ar" : lang}>
       <link rel="stylesheet" href={`https://fonts.googleapis.com/css2?${fonts}&display=swap`} />
       <header className="h">
-        {r.logo_url && <img className="logo" src={r.logo_url} alt="" />}
+        {r.logo_url && <img className="logo" src={r.logo_url} alt="" style={look.logo} />}
         <div className="nm">{r.name}</div>
         {available.length > 1 && (
           <nav aria-label="Langue" style={{ display: "flex", gap: 6, marginInlineStart: "auto" }}>
@@ -47,7 +51,7 @@ export default async function PublicMenu({ params, searchParams }: { params: Pro
         )}
       </header>
       <div className="wrap">
-        <section className="hero">
+        <section className="hero" style={look.hero}>
           <div className="floats" aria-hidden="true">
             {["🍔","☕","🍕","🥤","🍟","🍩","🥗","🌮"].map((e, k) => <i key={k} className={"f" + k} style={{ animationDuration: `${7 + (k % 4) * 2}s` }}>{e}</i>)}
           </div><h1>{r.name}</h1></section>
