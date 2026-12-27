@@ -17,6 +17,10 @@ export function Logo() {
   );
 }
 
+export function Themed({ children }: { children: ReactNode }) {
+  return <div style={THEME} className="sofno-theme min-h-screen bg-[var(--bg)] text-[var(--ink)]">{children}</div>;
+}
+
 // Cadre commun (barre de navigation + thème clair) pour toutes les pages de l'application.
 export function Frame({ children }: { children: ReactNode }) {
   return (
