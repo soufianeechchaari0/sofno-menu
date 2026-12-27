@@ -9,6 +9,18 @@ export default function ChatEditor({ onChanged, compact }: { onChanged?: () => v
   ]);
   const [text, setText] = useState("");
   const [busy, setBusy] = useState(false);
+  const [pending, setPending] = useState<{ ops: unknown[]; preview: string[] } | null>(null);
+
+  async function confirmChanges() {
+    if (!pending || busy) return;
+    setBusy(true);
+    const res = await fetch("/api/chat-edit", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ apply: pending.ops }) }).catch(() => null);
+    const data = await res?.json().catch(() => null);
+    const out = res?.ok && data ? `✅ ${data.applied} modification(s) appliquée(s).${data.skipped ? ` ⚠️ ${data.skipped} refusée(s).` : ""}` : data?.error ?? "Erreur : vérifiez votre menu avant de réessayer.";
+    setMsgs((m) => [...m, { role: "bot", text: out }]);
+    if (data?.applied) onChanged?.();
+    setPending(null); setBusy(false);
+  }
   const end = useRef<HTMLDivElement>(null);
 
   async function send(e: React.FormEvent) {
@@ -16,7 +28,7 @@ export default function ChatEditor({ onChanged, compact }: { onChanged?: () => v
     const message = text.trim();
     if (!message || busy) return;
     const next: Msg[] = [...msgs, { role: "user", text: message }];
-    setMsgs(next); setText(""); setBusy(true);
+    setMsgs(next); setText(""); setBusy(true); setPending(null);
     try {
       const res = await fetch("/api/chat-edit", {
         method: "POST", headers: { "Content-Type": "application/json" },
@@ -25,10 +37,8 @@ export default function ChatEditor({ onChanged, compact }: { onChanged?: () => v
       const data = await res.json().catch(() => ({}));
       if (!res.ok) setMsgs([...next, { role: "bot", text: data.error ?? "Erreur, réessayez." }]);
       else {
-        const note = data.applied ? ` ✅ ${data.applied} modification(s) appliquée(s).` : "";
-        const skip = data.skipped ? ` ⚠️ ${data.skipped} refusée(s).` : "";
-        setMsgs([...next, { role: "bot", text: `${data.reply}${note}${skip}` }]);
-        if (data.applied) onChanged?.();
+        setMsgs([...next, { role: "bot", text: data.reply }]);
+        if (data.ops?.length) setPending({ ops: data.ops, preview: data.preview });
       }
     } catch {
       setMsgs([...next, { role: "bot", text: "Connexion perdue, réessayez." }]);
@@ -46,6 +56,16 @@ export default function ChatEditor({ onChanged, compact }: { onChanged?: () => v
             <span className={`inline-block rounded-lg px-3 py-2 ${m.role === "user" ? "bg-[var(--pri)] text-[var(--pi)]" : "border border-[var(--line)]"}`}>{m.text}</span>
           </div>
         ))}
+        {pending && (
+          <div className="rounded-lg border border-amber-400 bg-amber-50 p-2 text-[#12241d]">
+            <b>{pending.preview.length} changement(s) à confirmer</b>
+            <ul className="max-h-28 overflow-y-auto">{pending.preview.map((l, i) => <li key={i}>{l}</li>)}</ul>
+            <div className="mt-2 flex gap-2">
+              <button type="button" disabled={busy} onClick={confirmChanges} className="rounded-lg bg-[#0c3b2c] px-3 py-1 font-semibold text-white">Confirmer</button>
+              <button type="button" disabled={busy} onClick={() => setPending(null)} className="rounded-lg border px-3 py-1">Annuler</button>
+            </div>
+          </div>
+        )}
         {busy && <div className="text-[var(--mut)]">…</div>}
         <div ref={end} />
       </div>

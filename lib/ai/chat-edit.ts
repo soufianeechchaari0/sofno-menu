@@ -25,6 +25,7 @@ export const Op = z.discriminatedUnion("op", [
   }),
   z.object({ op: z.literal("delete_item"), id: z.string() }),
   z.object({ op: z.literal("set_open"), is_open: z.boolean() }),
+  z.object({ op: z.literal("scale_prices"), percent: z.number().min(-90).max(500).optional(), add: z.number().min(-10000).max(10000).optional(), category_id: z.string().optional() }),
 ]);
 export type Op = z.infer<typeof Op>;
 
@@ -32,7 +33,7 @@ const Plan = z.object({ reply: z.string().max(800), ops: z.array(Op).max(25).def
 
 const SYSTEM = `Tu es l'assistant de modification du menu d'un restaurant. Le gérant te parle en français, arabe ou darija (écrit en lettres latines ou arabes).
 Tu reçois le menu actuel en JSON (avec les id) et la demande du gérant. Réponds UNIQUEMENT avec un JSON : {"reply": "...", "ops": [...]}.
-"reply" : une phrase courte, dans la langue du gérant, qui dit ce que tu as fait ou ce qu'il manque.
+"reply" : une phrase courte, dans la langue du gérant, qui dit ce que tu proposes (rien n'est encore appliqué) ou ce qu'il manque.
 "ops" : liste d'opérations, parmi :
 - {"op":"add_category","name":"..."}
 - {"op":"rename_category","id":"<id>","name":"..."}
@@ -41,6 +42,8 @@ Tu reçois le menu actuel en JSON (avec les id) et la demande du gérant. Répon
 - {"op":"update_item","id":"<id>","name":"...","price":nombre,"description":"...","available":true|false}
 - {"op":"delete_item","id":"<id>"}
 - {"op":"set_open","is_open":true|false}  (restaurant ouvert / fermé)
+- {"op":"scale_prices","percent":10,"add":0,"category_id":"<id facultatif>"}  (hausse ou baisse de plusieurs prix : utilise toujours cette opération, jamais une liste de update_item)
+Tu comprends aussi l'anglais.
 Règles : utilise uniquement les id présents dans le menu fourni. Prix en dirhams (nombre, sans symbole). N'invente jamais un plat ou un prix que le gérant n'a pas donné ; s'il manque une info (ex. le prix), laisse "ops" vide et demande-la dans "reply". Si la demande n'est pas une modification du menu, "ops" est vide et tu réponds brièvement. Pour "rupture de stock" ou "plus disponible", utilise update_item avec available=false.`;
 
 function parseJson(t: string) {

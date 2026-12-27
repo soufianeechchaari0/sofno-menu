@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
+import { z } from "zod";
 import { createClient } from "@/lib/supabase/server";
-import { planEdits, ChatAiError, type Op } from "@/lib/ai/chat-edit";
+import { planEdits, ChatAiError, Op } from "@/lib/ai/chat-edit";
 
 export const runtime = "nodejs";
 export const maxDuration = 60;
@@ -18,11 +19,13 @@ export async function POST(req: Request) {
 
   const since = new Date(Date.now() - 3600_000).toISOString();
   const { count } = await supabase.from("extractions").select("id", { count: "exact", head: true }).gte("created_at", since);
-  if ((count ?? 0) >= MAX_PER_HOUR) return fail("Trop de messages cette heure. Réessayez plus tard.", 429);
-
   const body = await req.json().catch(() => null);
+  const confirmed = body?.apply ? z.array(Op).min(1).max(500).safeParse(body.apply) : null;
+  if (confirmed && !confirmed.success) return fail("Changements invalides.", 400);
+  if (!confirmed && (count ?? 0) >= MAX_PER_HOUR) return fail("Trop de messages cette heure. Réessayez plus tard.", 429);
+
   const message = String(body?.message ?? "").trim().slice(0, 600);
-  if (!message) return fail("Message vide.", 400);
+  if (!confirmed && !message) return fail("Message vide.", 400);
   const history = Array.isArray(body?.history) ? body.history.slice(-6) : [];
 
   const { data: r } = await supabase.from("restaurants").select("id, name, is_open").eq("owner_id", user.id).limit(1).maybeSingle();
@@ -32,18 +35,39 @@ export async function POST(req: Request) {
   const catList = cats ?? [];
   const itemList = items ?? [];
 
-  await supabase.from("extractions").insert({});
-
-  let plan;
-  try {
-    plan = await planEdits(
-      { restaurant: { name: r.name, is_open: r.is_open }, categories: catList.map((c) => ({ id: c.id, name: c.name, items: itemList.filter((i) => i.category_id === c.id).map(({ id, name, price, description, available }) => ({ id, name, price, description, available })) })) },
-      message, history,
-    );
-  } catch (e) {
-    const s = (e as ChatAiError).status;
-    console.error("chat-edit", e);
-    return fail(s === 429 ? "Limite de l'IA atteinte, réessayez dans une minute." : "L'assistant est indisponible pour le moment.", 502);
+  if (!confirmed) {
+    await supabase.from("extractions").insert({});
+    let plan;
+    try {
+      plan = await planEdits(
+        { restaurant: { name: r.name, is_open: r.is_open }, categories: catList.map((c) => ({ id: c.id, name: c.name, items: itemList.filter((i) => i.category_id === c.id).map(({ id, name, price, description, available }) => ({ id, name, price, description, available })) })) },
+        message, history,
+      );
+    } catch (e) {
+      const s = (e as ChatAiError).status;
+      console.error("chat-edit", e);
+      return fail(s === 429 ? "Limite de l'IA atteinte, réessayez dans une minute." : "L'assistant est indisponible pour le moment.", 502);
+    }
+    // Les prix en masse sont calculés ici, pas par l'IA.
+    const ops: Op[] = plan.ops.flatMap((o): Op[] => o.op !== "scale_prices" ? [o] : itemList
+      .filter((i) => !o.category_id || i.category_id === o.category_id)
+      .map((i) => ({ op: "update_item", id: i.id, price: Math.max(0, Math.round((Number(i.price) * (1 + (o.percent ?? 0) / 100) + (o.add ?? 0)) * 100) / 100) })));
+    const item = (id: string) => itemList.find((i) => i.id === id);
+    const cat = (id?: string) => catList.find((c) => c.id === id)?.name ?? "?";
+    const preview = ops.map((o) => {
+      if (o.op === "update_item") {
+        const i = item(o.id);
+        const diff = (["name", "price", "description", "available"] as const).filter((k) => o[k] !== undefined).map((k) => `${k} : ${i?.[k]} → ${o[k]}`);
+        return `${i?.name} | ${diff.join(", ")}`;
+      }
+      if (o.op === "delete_item") return `Supprimer le plat ${item(o.id)?.name}`;
+      if (o.op === "add_item") return `Ajouter ${o.name}, ${o.price} (${o.category_name ?? cat(o.category_id)})`;
+      if (o.op === "add_category") return `Ajouter la catégorie ${o.name}`;
+      if (o.op === "rename_category") return `Renommer ${cat(o.id)} → ${o.name}`;
+      if (o.op === "delete_category") return `Supprimer la catégorie ${cat(o.id)} et ses plats`;
+      return o.op === "set_open" ? (o.is_open ? "Ouvrir le restaurant" : "Fermer le restaurant") : o.op;
+    });
+    return NextResponse.json({ reply: plan.reply, ops, preview });
   }
 
   const catIds = new Set(catList.map((c) => c.id));
@@ -61,7 +85,7 @@ export async function POST(req: Request) {
     return data.id;
   }
 
-  for (const op of plan.ops as Op[]) {
+  for (const op of confirmed.data) {
     let ok = false;
     if (op.op === "add_category") { ok = !!(await ensureCat(op.name)); }
     else if (op.op === "rename_category" && catIds.has(op.id)) { ok = !(await supabase.from("categories").update({ name: op.name }).eq("id", op.id).eq("restaurant_id", r.id)).error; }
@@ -79,5 +103,5 @@ export async function POST(req: Request) {
     (ok ? applied : skipped).push(op.op);
   }
 
-  return NextResponse.json({ reply: plan.reply, applied: applied.length, skipped: skipped.length });
+  return NextResponse.json({ applied: applied.length, skipped: skipped.length });
 }

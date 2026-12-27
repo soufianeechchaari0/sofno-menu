@@ -66,7 +66,7 @@ Réponds uniquement avec un objet JSON, sans texte autour ni balises :
  "categories": [{"name": string, "items": [{"name": string, "description": string, "price": number}]}],
  "brand_color": "#rrggbb" ou null}
 Règles :
-- Garde la langue et l'orthographe du menu.
+- Fidélité totale : recopie noms, descriptions, catégories et ordre exactement comme écrits. Ne traduis pas, ne corrige pas les fautes, ne reformule pas, n'ajoute aucun plat ni aucune description absente (description vide "").
 - price est un nombre (sans devise). Si le prix d'un plat est introuvable, mets 0.
 - Si plusieurs tailles existent, crée un plat par taille avec la taille dans le nom.
 - brand_color est la couleur dominante de la marque (logo, fond, titres), pas le blanc ni le noir.
