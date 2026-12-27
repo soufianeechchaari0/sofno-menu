@@ -43,6 +43,8 @@ export default function AdminShell({ initialR, sub, email, children }: { initial
   const link = `${origin}/${r.slug}`;
   const trialDays = sub?.status === "trialing" ? Math.max(0, Math.ceil((new Date(sub.trial_ends_at).getTime() - Date.now()) / 86400000)) : null;
   const refresh = () => setVersion((v) => v + 1);
+  const [chat, setChat] = useState(false);
+  const wide = path === "/admin/design"; // cette page a son propre aperçu
 
   // Alerte sonore pour les nouvelles commandes, sur toutes les pages
   useEffect(() => {
@@ -118,7 +120,7 @@ export default function AdminShell({ initialR, sub, email, children }: { initial
           </main>
 
           {/* aperçu téléphone + assistant */}
-          <aside className="sticky top-[49px] hidden h-[calc(100vh-49px)] w-[380px] shrink-0 flex-col overflow-y-auto border-s border-[var(--line)] bg-[#f6f8f7] xl:flex">
+          <aside className={`sticky top-[49px] hidden h-[calc(100vh-49px)] w-[380px] shrink-0 flex-col overflow-y-auto border-s border-[var(--line)] bg-[#f6f8f7] ${wide ? "" : "xl:flex"}`}>
             <div className="flex items-center gap-2 border-b border-[var(--line)] bg-white px-3 py-2 text-sm">
               <b>📱 Aperçu</b>
               <select aria-label="Langue de l’aperçu" className="ms-auto rounded-lg border border-[var(--line)] px-2 py-1" value={lang} onChange={(e) => setLang(e.target.value)}>
@@ -134,6 +136,10 @@ export default function AdminShell({ initialR, sub, email, children }: { initial
             </div>
             <div className="mt-auto border-t border-[var(--line)] bg-white"><ChatEditor compact onChanged={refresh} /></div>
           </aside>
+        </div>
+        <div className={`fixed bottom-20 end-4 z-40 flex flex-col items-end gap-2 ${wide ? "" : "xl:hidden"}`}>
+          {chat && <div className="w-[min(360px,calc(100vw-2rem))] rounded-2xl border border-[var(--line)] bg-white shadow-xl"><ChatEditor compact onChanged={refresh} /></div>}
+          <button onClick={() => setChat(!chat)} aria-expanded={chat} className="rounded-full bg-[#0c3b2c] px-5 py-3 font-bold text-white shadow-lg">{chat ? "✕ Fermer" : "🤖 Assistant IA"}</button>
         </div>
       </Ctx.Provider>
     </Themed>

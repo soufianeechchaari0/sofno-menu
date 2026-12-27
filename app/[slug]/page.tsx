@@ -13,7 +13,9 @@ export default async function PublicMenu({ params, searchParams }: { params: Pro
     .select("*, categories(*, items(*))")
     .eq("slug", slug).eq("published", true).maybeSingle();
   if (!r) notFound();
-  const t = templateById(r.template_id);
+  const base_t = templateById(r.template_id);
+  const custom = Object.fromEntries(Object.entries((r.theme ?? {}) as Record<string, string>).filter(([k, v]) => k in base_t.colors && /^#[0-9a-f]{6}$/i.test(v)));
+  const t = { ...base_t, colors: { ...base_t.colors, ...custom } };
   const vars = {
     ...Object.fromEntries(Object.entries(t.colors).map(([k, v]) => [`--${k}`, v])),
     "--hf": `'${t.headingFont}'`, "--rad": `${t.radius}px`,
