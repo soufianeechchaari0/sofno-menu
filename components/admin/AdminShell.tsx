@@ -6,6 +6,7 @@ import { ding } from "@/lib/sound";
 import { Themed } from "../AuthShell";
 import ChatEditor from "../ChatEditor";
 import { Ctx, type R } from "./ctx";
+import Device from "./Device";
 import { LANGS } from "@/lib/languages";
 
 type NavItem = { href?: string; icon: string; label: string; soon?: boolean };
@@ -130,9 +131,7 @@ export default function AdminShell({ initialR, sub, email, children }: { initial
               <a className="rounded-lg border border-[var(--line)] px-2 py-1" href={`${link}?lang=${lang}`} target="_blank" rel="noreferrer" aria-label="Ouvrir le menu">↗</a>
             </div>
             <div className="flex justify-center p-4">
-              <div className="overflow-hidden rounded-[36px] border-[8px] border-[#12241d] bg-white" style={{ width: 300, height: 600 }}>
-                <iframe key={`${version}-${lang}`} title="Aperçu du menu" src={`/${r.slug}?lang=${lang}`} style={{ width: 375, height: 750, transform: "scale(0.8)", transformOrigin: "top left", border: 0 }} />
-              </div>
+              <Device key={`${version}-${lang}`} src={`/${r.slug}?lang=${lang}`} />
             </div>
             <div className="mt-auto border-t border-[var(--line)] bg-white"><ChatEditor compact onChanged={refresh} /></div>
           </aside>

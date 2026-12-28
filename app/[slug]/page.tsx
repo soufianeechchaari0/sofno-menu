@@ -2,6 +2,8 @@ import { notFound } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { templateById } from "@/lib/templates";
 import Order from "./Order";
+import Social from "./Social";
+import Reserve from "./Reserve";
 import { LANGS, isLang, isRtl, currencyShort } from "@/lib/languages";
 import "./menu.css";
 import { decor, FONTS, type Theme } from "@/lib/theme";
@@ -39,6 +41,9 @@ export default async function PublicMenu({ params, searchParams }: { params: Pro
       <header className="h">
         {r.logo_url && <img className="logo" src={r.logo_url} alt="" style={look.logo} />}
         <div className="nm">{r.name}</div>
+        <span className="st" style={{ padding: "3px 10px", borderRadius: 99, fontSize: 12, fontWeight: 700, color: "#fff", background: r.is_open ? "#15803d" : "#b91c1c", whiteSpace: "nowrap" }}>
+          {({ fr: ["Ouvert", "Fermé"], da: ["حالّين", "سادّين"], ar: ["مفتوح", "مغلق"], en: ["Open", "Closed"] } as Record<string, string[]>)[lang]?.[r.is_open ? 0 : 1]}
+        </span>
         {available.length > 1 && (
           <nav aria-label="Langue" style={{ display: "flex", gap: 6, marginInlineStart: "auto" }}>
             {available.map((l) => (
@@ -61,6 +66,8 @@ export default async function PublicMenu({ params, searchParams }: { params: Pro
           <Order rid={r.id} cats={cats} cur={currencyShort(r.currency)} />
         </section>
       </div>
+      <Reserve rid={r.id} lang={lang} />
+      <Social r={r} />
     </main>
   );
 }

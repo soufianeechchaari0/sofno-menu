@@ -5,7 +5,10 @@ import { useAdmin } from "@/components/admin/ctx";
 import { card, H1, input, pill, pillOn } from "@/components/admin/ui";
 import { TEMPLATES, templateById } from "@/lib/templates";
 import { decor, PRESETS } from "@/lib/theme";
+import { askStyle, toBase64 } from "@/lib/shrink64";
+import Device from "@/components/admin/Device";
 
+const LINKS = [["whatsapp", "WhatsApp (ex. 212600000000)"], ["instagram_url", "Instagram"], ["facebook_url", "Facebook"], ["tiktok_url", "TikTok"], ["maps_url", "Profil Google Business / Maps"]] as const;
 const COLORS = [["bg", "Fond"], ["card", "Cartes"], ["ink", "Texte"], ["mut", "Texte secondaire"], ["pri", "Boutons & navigation"], ["pi", "Texte des boutons"], ["line", "Bordures"]] as const;
 const hsl = (h: number, s: number, l: number) => "#" + [0, 8, 4].map((n) => { const k = (n + h / 30) % 12; return Math.round(255 * (l - s * Math.min(l, 1 - l) * Math.max(-1, Math.min(k - 3, 9 - k, 1)))).toString(16).padStart(2, "0"); }).join("");
 
@@ -19,8 +22,8 @@ async function shrink(f: File) {
 }
 
 export default function Customize() {
-  const { r, setR, refresh } = useAdmin();
-  const start = () => ({ name: r.name as string, template_id: r.template_id, is_open: r.is_open, logo_url: r.logo_url, theme: (r.theme ?? {}) as Record<string, string> });
+  const { r, setR, refresh, version } = useAdmin();
+  const start = () => ({ name: r.name as string, template_id: r.template_id, is_open: r.is_open, logo_url: r.logo_url, theme: (r.theme ?? {}) as Record<string, string>, whatsapp: (r.whatsapp ?? "") as string, instagram_url: (r.instagram_url ?? "") as string, facebook_url: (r.facebook_url ?? "") as string, tiktok_url: (r.tiktok_url ?? "") as string, maps_url: (r.maps_url ?? "") as string });
   const [d, setD] = useState(start);
   const [saved, setSaved] = useState(start);
   const [tab, setTab] = useState("Design");
@@ -49,6 +52,15 @@ export default function Customize() {
       set({ cover_url: sb.storage.from("logos").getPublicUrl(path).data.publicUrl, cover_off: "" });
     } catch { setMsg("Photo refusée."); }
   }
+  const [order, setOrder] = useState("");
+  async function design(file?: File) {
+    setBusy(true); setMsg("L’IA travaille…");
+    try {
+      const out = await askStyle({ prompt: order, image: file ? await toBase64(file) : undefined, current: { ...templateById(d.template_id).colors, ...d.theme, cover_url: undefined } });
+      if (out.theme) { set(out.theme); setOrder(""); setMsg(out.mock ? "Mode démo : clé Gemini absente." : "Appliqué à l’aperçu. Enregistrez pour publier."); } else setMsg(out.error);
+    } catch { setMsg("Photo illisible."); }
+    setBusy(false);
+  }
   const frame = useRef<HTMLIFrameElement>(null);
   const dirty = JSON.stringify(d) !== JSON.stringify(saved);
   const colors = { ...templateById(d.template_id).colors, ...d.theme } as Record<string, string>;
@@ -62,12 +74,18 @@ export default function Customize() {
     el.style.fontFamily = `'${d.theme.font ?? templateById(d.template_id).bodyFont}', sans-serif`;
     const look = decor(d.theme);
     ["macroy", "crispy", "mipasta"].forEach((s) => el.classList.toggle(`skin-${s}`, d.theme.skin === s));
-    const logoEl = el.querySelector<HTMLElement>("img.logo"), hero = el.querySelector<HTMLElement>(".hero");
-    if (logoEl) Object.assign(logoEl.style, look.logo);
+    const logoEl = el.querySelector<HTMLImageElement>("img.logo"), hero = el.querySelector<HTMLElement>(".hero");
+    if (logoEl) { Object.assign(logoEl.style, look.logo); if (d.logo_url) logoEl.src = d.logo_url; else logoEl.style.display = "none"; }
+    const st = el.querySelector<HTMLElement>(".st");
+    if (st) {
+      const words = ({ fr: ["Ouvert", "Fermé"], ar: ["مفتوح", "مغلق"], en: ["Open", "Closed"] } as Record<string, string[]>)[el.lang] ?? ["Ouvert", "Fermé"];
+      st.textContent = el.lang === "ar" && r.menu_language === "da" ? (d.is_open ? "حالّين" : "سادّين") : words[d.is_open ? 0 : 1];
+      st.style.background = d.is_open ? "#15803d" : "#b91c1c";
+    }
     if (hero) Object.assign(hero.style, look.hero);
     el.style.background = colors.bg; el.style.color = colors.ink;
     doc!.querySelectorAll(".nm, .hero h1").forEach((n) => { n.textContent = d.name; });
-  }, [JSON.stringify(colors), JSON.stringify(d.theme), d.name]);
+  }, [JSON.stringify(colors), JSON.stringify(d.theme), d.name, d.is_open, d.logo_url]);
   useEffect(paint, [paint]);
   useEffect(() => {
     if (!dirty) return;
@@ -78,6 +96,7 @@ export default function Customize() {
 
   async function save(exit?: boolean) {
     if (!d.name.trim()) return setMsg("Le nom est obligatoire.");
+    if (LINKS.slice(1).some(([k]) => d[k] && !/^https:\/\/\S+$/.test(d[k]))) return setMsg("Les liens doivent commencer par https://");
     const patch: Record<string, unknown> = Object.fromEntries(Object.entries(d).filter(([k, v]) => JSON.stringify(v) !== JSON.stringify(saved[k as keyof typeof saved])));
     const { error } = await createClient().from("restaurants").update(patch).eq("id", r.id);
     if (error) return setMsg("Enregistrement refusé : " + error.message);
@@ -105,6 +124,15 @@ export default function Customize() {
         {msg && <p role="alert" className="text-sm text-red-700">{msg}</p>}
         <div className="flex justify-end gap-2"><button className={pill} onClick={() => setAi(null)}>Fermer</button><button className={pillOn} disabled={busy || !ai.trim()} onClick={generate}>{busy ? "Génération…" : "Générer le style"}</button></div>
       </div></div>}
+      <div className={`${card} space-y-2`}>
+        <b>🤖 Dites à l’IA comment changer le design</b>
+        <div className="flex flex-wrap gap-2">
+          <input className={`${input} !w-auto min-w-0 flex-1`} aria-label="Demande de design" maxLength={300} placeholder="Ex. : dir fond k7al w boutons dorés" value={order} onChange={(e) => setOrder(e.target.value)} onKeyDown={(e) => e.key === "Enter" && order.trim() && !busy && design()} />
+          <button className={pillOn} disabled={busy || !order.trim()} onClick={() => design()}>Appliquer</button>
+          <label className={`${pill} cursor-pointer`}>📷 Copier le style d’une photo<input type="file" hidden accept="image/*" disabled={busy} onChange={(e) => { design(e.target.files?.[0]); e.target.value = ""; }} /></label>
+        </div>
+        {msg && <p role="status" className="text-sm">{msg}</p>}
+      </div>
       <div className="flex flex-col gap-4 lg:flex-row">
         <div className="space-y-3 lg:w-80 lg:shrink-0">
           <div className="flex flex-wrap gap-2">{["Design", "Couverture", "Informations"].map((t) => <button key={t} className={tab === t ? pillOn : pill} onClick={() => setTab(t)}>{t}</button>)}</div>
@@ -128,15 +156,12 @@ export default function Customize() {
             <input type="file" aria-label="Photo de couverture" accept="image/png,image/jpeg,image/webp" onChange={(e) => cover(e.target.files?.[0])} />
           </div>}
           {tab === "Informations" && <div className={`${card} space-y-3`}><label className="block text-sm font-semibold">Nom du restaurant<input className={input} maxLength={80} value={d.name} onChange={(e) => setD({ ...d, name: e.target.value })} /></label>
-            <label className="flex gap-2 text-sm font-semibold"><input type="checkbox" checked={d.is_open} onChange={(e) => setD({ ...d, is_open: e.target.checked })} />Restaurant ouvert</label></div>}
+            <label className="flex gap-2 text-sm font-semibold"><input type="checkbox" checked={d.is_open} onChange={(e) => setD({ ...d, is_open: e.target.checked })} />Restaurant ouvert</label>
+            {LINKS.map(([k, l]) => <label key={k} className="block text-sm font-semibold">{l}<input className={input} value={d[k]} onChange={(e) => setD({ ...d, [k]: k === "whatsapp" ? e.target.value.replace(/\D/g, "") : e.target.value.trim() })} /></label>)}</div>}
         </div>
         <div className="min-w-0 flex-1">
           <div className="mb-2 flex justify-center gap-2"><button className={desktop ? pill : pillOn} onClick={() => setDesktop(false)}>📱 Mobile</button><button className={desktop ? pillOn : pill} onClick={() => setDesktop(true)}>🖥 Desktop</button></div>
-          <div className="overflow-auto">
-            <div className={`mx-auto overflow-hidden border-[#12241d] bg-white ${desktop ? "rounded-xl border-4" : "rounded-[36px] border-[8px]"}`} style={desktop ? { width: 608, height: 438 } : { width: 316, height: 616 }}>
-              <iframe ref={frame} onLoad={paint} title="Aperçu du menu" src={`/${r.slug}`} style={{ width: desktop ? 1200 : 375, height: desktop ? 860 : 750, transform: `scale(${desktop ? 0.5 : 0.8})`, transformOrigin: "top left", border: 0 }} />
-            </div>
-          </div>
+          <Device key={`${version}-${desktop}`} ref={frame} desktop={desktop} src={`/${r.slug}`} onReady={paint} />
         </div>
       </div>
       <div className="sticky bottom-0 flex flex-wrap items-center gap-2 border-t border-[var(--line)] bg-white p-3 pe-24">

@@ -25,7 +25,7 @@ async function callGemini(base64: string, mediaType: string, userText: string): 
   const key = process.env.GEMINI_API_KEY;
   if (!key) throw new AiHttpError(0, "GEMINI_API_KEY manquante");
   const model = process.env.GEMINI_MODEL ?? "gemini-flash-latest";
-  const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
+  const send = (m: string) => fetch(`https://generativelanguage.googleapis.com/v1beta/models/${m}:generateContent`, {
     method: "POST",
     headers: { "Content-Type": "application/json", "x-goog-api-key": key },
     body: JSON.stringify({
@@ -34,6 +34,12 @@ async function callGemini(base64: string, mediaType: string, userText: string): 
       generationConfig: { responseMimeType: "application/json", maxOutputTokens: 8000, temperature: 0.1 },
     }),
   });
+  let res = await send(model);
+  for (const [wait, m] of [[2000, model], [4000, "gemini-3.5-flash-lite"]] as const) {
+    if (res.status !== 503) break;
+    await new Promise((ok) => setTimeout(ok, wait));
+    res = await send(m);
+  }
   const data: any = await res.json().catch(() => ({}));
   if (!res.ok) throw new AiHttpError(res.status, data?.error?.message ?? res.statusText);
   return (data?.candidates?.[0]?.content?.parts ?? []).map((x: any) => x?.text ?? "").join("");

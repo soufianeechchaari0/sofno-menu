@@ -3,6 +3,7 @@ import { useState } from "react";
 import { createClient } from "@/lib/supabase/client";
 import { useAdmin } from "@/components/admin/ctx";
 import { card, H1, input, pill, pillOn } from "@/components/admin/ui";
+import { askStyle, toBase64 } from "@/lib/shrink64";
 
 type Item = { name: string; description: string; price: number };
 type Cat = { name: string; items: Item[] };
@@ -21,13 +22,13 @@ export default function ImportMenu() {
   const { r, setR, refresh } = useAdmin();
   const [files, setFiles] = useState<File[]>([]);
   const [cats, setCats] = useState<Cat[]>([]);
-  const [color, setColor] = useState<string | null>(null);
-  const [useColor, setUseColor] = useState(false);
+  const [copy, setCopy] = useState(true);
+  const [done, setDone] = useState(false);
   const [msg, setMsg] = useState("");
   const [busy, setBusy] = useState(false);
 
   async function analyze() {
-    setBusy(true); setCats([]); setColor(null);
+    setBusy(true); setCats([]); setDone(false);
     const all: Cat[] = [], failed: string[] = [];
     for (const [n, f] of files.entries()) {
       setMsg(`Lecture du fichier ${n + 1} sur ${files.length}…`);
@@ -37,7 +38,6 @@ export default function ImportMenu() {
         const res = await fetch("/api/extract-menu", { method: "POST", body });
         const data = await res.json();
         if (!res.ok) { failed.push(`${f.name} : ${data.error}`); continue; }
-        setColor((c) => c ?? data.brand_color);
         for (const c of data.categories as Cat[]) {
           const same = all.find((k) => k.name.toLowerCase() === c.name.toLowerCase());
           if (same) same.items.push(...c.items); else all.push(c);
@@ -66,11 +66,15 @@ export default function ImportMenu() {
       left.shift();
     }
     let note = left.length ? "Enregistrement incomplet : les catégories restantes sont encore ci-dessous." : "Menu ajouté.";
-    if (!left.length && useColor && color) {
-      const theme = { ...(r.theme ?? {}), pri: color };
-      const { error } = await sb.from("restaurants").update({ theme }).eq("id", r.id);
-      if (error) note += " Couleur non appliquée."; else setR({ ...r, theme });
+    const photo = files.find((f) => f.type.startsWith("image/"));
+    if (!left.length && copy && photo) {
+      setMsg("Menu ajouté. L’IA copie le style…");
+      const out = await askStyle({ image: await toBase64(photo) }).catch(() => null);
+      const theme = { ...(r.theme ?? {}), ...out?.theme };
+      const ok = out?.theme && !out.mock && !(await sb.from("restaurants").update({ theme }).eq("id", r.id)).error;
+      if (ok) { setR({ ...r, theme }); note = "Menu et style ajoutés."; } else note += " Style non copié : réessayez depuis Personnaliser.";
     }
+    if (!left.length) setDone(true);
     setCats(left); setBusy(false); setMsg(note); refresh();
   }
 
@@ -83,6 +87,7 @@ export default function ImportMenu() {
         <button className={pillOn} disabled={busy || !files.length} onClick={analyze}>Analyser {files.length || ""} fichier(s)</button>
       </div>
       {msg && <p role="status" className="text-sm font-semibold">{msg}</p>}
+      {done && <a className={`${pillOn} inline-block`} href="/admin/customize">Voir et ajuster mon menu →</a>}
       {cats.map((c, a) => <section key={a} className={`${card} space-y-2`}><b>{c.name}</b>
         {c.items.map((i, b) => <div key={b} className="flex flex-wrap gap-2">
           <input className={`${input} !w-auto flex-1`} aria-label="Nom" value={i.name} onChange={(e) => edit(a, b, { name: e.target.value })} />
@@ -92,7 +97,7 @@ export default function ImportMenu() {
         </div>)}
       </section>)}
       {cats.length > 0 && <div className="flex flex-wrap items-center gap-3">
-        {color && <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={useColor} onChange={(e) => setUseColor(e.target.checked)} />Utiliser la couleur du menu papier <span className="inline-block h-4 w-4 rounded" style={{ background: color }} /></label>}
+        <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={copy} onChange={(e) => setCopy(e.target.checked)} />Copier aussi les couleurs et le style de la première photo</label>
         <button className={pillOn} disabled={busy} onClick={save}>Confirmer et ajouter au menu</button></div>}
     </div>
   );
