@@ -261,3 +261,16 @@ h2.t{font-size:30px;color:var(--pri);margin:26px 0 4px}.sub{color:var(--mut);mar
 .mn.lay-ivoire .item .n small{display:block;font-style:italic}
 .mn.lay-ivoire .item .price{font-weight:700}
 .mn.lay-ivoire .item .btn{grid-column:1/-1;justify-self:start;background:none;color:var(--ink);text-decoration:underline;padding:0}
+
+/* Styles « skin » : s'ajoutent au modèle choisi */
+.skin-macroy header.h{position:sticky;top:8px;z-index:8;margin:8px;border:1px solid var(--line);border-radius:99px;background:#111}
+.skin-macroy .chips,.skin-crispy .chips{position:sticky;top:84px;z-index:6;background:var(--bg);padding:8px 0}
+.skin-macroy .chips button.on,.skin-macroy .hero h1{background-image:linear-gradient(90deg,#f59e0b,#fcd34d);color:#050505}
+.skin-macroy .hero h1,.skin-crispy .hero h1{display:inline-block;padding:4px 16px;border-radius:12px;text-transform:uppercase;font-style:italic}
+.skin-crispy .chips button{border-width:2px;font-weight:800}
+.skin-crispy .hero h1{background:var(--pri);color:var(--pi);transform:rotate(-2deg)}
+.skin-mipasta .hero h1{font-style:italic;border-bottom:3px double var(--pri)}
+.mq{overflow:hidden;white-space:nowrap;background:var(--pri);color:var(--pi);font-weight:800;padding:6px 0;transform:rotate(-1.5deg);margin:8px -8px}
+.mq span{display:inline-block;animation:mq 18s linear infinite}
+@keyframes mq{to{transform:translateX(-50%)}}
+@media(prefers-reduced-motion:reduce){.mq span{animation:none}}

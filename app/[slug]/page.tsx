@@ -34,7 +34,7 @@ export default async function PublicMenu({ params, searchParams }: { params: Pro
   const tr = (x: any) => (lang !== base && x.translations?.[lang]?.name ? { ...x, name: x.translations[lang].name, description: x.translations[lang].description ?? x.description } : x);
   const cats = r.categories.sort(byPos).map((c: any) => ({ ...tr(c), items: c.items.sort(byPos).map(tr) }));
   return (
-    <main className={`mn lay-${t.layout} hero-${t.hero}`} style={vars} dir={isRtl(lang) ? "rtl" : "ltr"} lang={lang === "da" ? "ar" : lang}>
+    <main className={`mn lay-${t.layout} hero-${t.hero} ${["macroy", "crispy", "mipasta"].includes(theme.skin) ? `skin-${theme.skin}` : ""}`} style={vars} dir={isRtl(lang) ? "rtl" : "ltr"} lang={lang === "da" ? "ar" : lang}>
       <link rel="stylesheet" href={`https://fonts.googleapis.com/css2?${fonts}&display=swap`} />
       <header className="h">
         {r.logo_url && <img className="logo" src={r.logo_url} alt="" style={look.logo} />}
@@ -50,6 +50,7 @@ export default async function PublicMenu({ params, searchParams }: { params: Pro
           </nav>
         )}
       </header>
+      {theme.skin === "macroy" && <div className="mq" aria-hidden="true" dir="ltr"><span>{`${r.name} ★ ${cats.map((c: any) => c.name).join(" ★ ")} ★ `.repeat(4)}</span></div>}
       <div className="wrap">
         <section className="hero" style={look.hero}>
           <div className="floats" aria-hidden="true">

@@ -61,6 +61,7 @@ export default function Customize() {
     COLORS.forEach(([k]) => el.style.setProperty(`--${k}`, colors[k]));
     el.style.fontFamily = `'${d.theme.font ?? templateById(d.template_id).bodyFont}', sans-serif`;
     const look = decor(d.theme);
+    ["macroy", "crispy", "mipasta"].forEach((s) => el.classList.toggle(`skin-${s}`, d.theme.skin === s));
     const logoEl = el.querySelector<HTMLElement>("img.logo"), hero = el.querySelector<HTMLElement>(".hero");
     if (logoEl) Object.assign(logoEl.style, look.logo);
     if (hero) Object.assign(hero.style, look.hero);

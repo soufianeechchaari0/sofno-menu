@@ -21,7 +21,7 @@ const MENU: NavItem[] = [
   { href: "/admin/design", icon: "🎨", label: "Personnaliser" },
   { href: "/admin/languages", icon: "🌍", label: "Langues du menu" },
   { icon: "🏷️", label: "Étiquettes et allergènes", soon: true },
-  { icon: "📥", label: "Importer un menu", soon: true },
+  { href: "/admin/import", icon: "📥", label: "Importer un menu" },
 ];
 const MORE: NavItem[] = [
   { href: "/admin/share", icon: "📤", label: "Partager (QR)" },
@@ -138,7 +138,7 @@ export default function AdminShell({ initialR, sub, email, children }: { initial
           </aside>
         </div>
         <div className={`fixed bottom-20 end-4 z-40 flex flex-col items-end gap-2 ${wide ? "" : "xl:hidden"}`}>
-          {chat && <div className="w-[min(360px,calc(100vw-2rem))] rounded-2xl border border-[var(--line)] bg-white shadow-xl"><ChatEditor compact onChanged={refresh} /></div>}
+          {chat && <div className="w-[min(360px,calc(100vw-2rem))] rounded-2xl border border-[var(--line)] bg-white shadow-xl"><a href="/admin/import" className="block p-3 text-sm font-semibold underline">📥 Importer un menu</a><ChatEditor compact onChanged={refresh} /></div>}
           <button onClick={() => setChat(!chat)} aria-expanded={chat} className="rounded-full bg-[#0c3b2c] px-5 py-3 font-bold text-white shadow-lg">{chat ? "✕ Fermer" : "🤖 Assistant IA"}</button>
         </div>
       </Ctx.Provider>
